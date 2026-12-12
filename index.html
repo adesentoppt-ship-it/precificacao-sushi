@@ -71,25 +71,10 @@ const VAZIO = () => ({
     { id: 'f7', nome: 'Segurança Social', valor: 0 }, { id: 'f8', nome: 'Contabilista', valor: 0 }, { id: 'f9', nome: 'Seguros', valor: 0 },
     { id: 'f10', nome: 'Limpeza / outros', valor: 0 }
   ],
-  ingredientes: [
-    { id: 'i1', nome: 'Arroz para sushi', qtd: 1000, un: 'g', preco: 3.5 },
-    { id: 'i2', nome: 'Salmão', qtd: 1000, un: 'g', preco: 18 },
-    { id: 'i3', nome: 'Folha de nori', qtd: 50, un: 'un', preco: 6 },
-    { id: 'i4', nome: 'Vinagre de arroz', qtd: 500, un: 'ml', preco: 3 },
-    { id: 'i5', nome: 'Queijo creme', qtd: 1000, un: 'g', preco: 9 },
-    { id: 'i6', nome: 'Caixa take-away', qtd: 50, un: 'un', preco: 10 },
-    { id: 'i7', nome: 'Molho de soja (saqueta)', qtd: 100, un: 'un', preco: 6 },
-    { id: 'i8', nome: 'Hashi (pauzinhos)', qtd: 100, un: 'un', preco: 5 }
-  ],
-  pecas: [
-    { id: 'p1', nome: 'Uramaki salmão', rend: 8, margem: '', praticado: '', itens: [{ i: 'i1', q: 120 }, { i: 'i2', q: 50 }, { i: 'i3', q: 0.5 }, { i: 'i5', q: 20 }, { i: 'i4', q: 10 }] },
-    { id: 'p2', nome: 'Niguiri salmão', rend: 1, margem: '', praticado: '', itens: [{ i: 'i1', q: 15 }, { i: 'i2', q: 12 }] },
-    { id: 'p3', nome: 'Hossomaki salmão', rend: 8, margem: '', praticado: '', itens: [{ i: 'i1', q: 80 }, { i: 'i2', q: 30 }, { i: 'i3', q: 0.5 }] }
-  ],
-  combinados: [
-    { id: 'c1', nome: 'Combinado 16 peças', margem: '', praticado: '', pecas: [{ p: 'p1', q: 8 }, { p: 'p2', q: 4 }, { p: 'p3', q: 4 }], extras: [{ i: 'i6', q: 1 }, { i: 'i7', q: 2 }, { i: 'i8', q: 1 }] }
-  ],
-  exemplo: true
+  ingredientes: [],
+  pecas: [],
+  combinados: [],
+  exemplo: false
 });
 let PIN = '', NOME = '', D = null, VERSAO = '', VISTA = 'pecas', EDITA = null, _t = null, PEND = false;
 try { PIN = localStorage.getItem('su_pin') || ''; const c = JSON.parse(localStorage.getItem('su_cache') || 'null'); if (c) { D = c.d; VERSAO = c.v; } } catch (e) {}
@@ -200,7 +185,7 @@ function cartaoPreco(nome, k, extra, onclick) {
 function vPecas() {
   if (EDITA) return vPeca(EDITA);
   $('#main').innerHTML = `<h2>🍣 Preço por peça</h2>${resumoFixo()}${avisoExemplo()}
-  ${D.pecas.map(p => { const k = calcPeca(p); return cartaoPreco(p.nome, k, `receita de ${num(p.rend)} peça(s)`, `EDITA='${p.id}';render()`); }).join('') || '<div class="card m">Ainda sem peças.</div>'}
+  ${D.pecas.map(p => { const k = calcPeca(p); return cartaoPreco(p.nome, k, `receita de ${num(p.rend)} peça(s)`, `EDITA='${p.id}';render()`); }).join('') || (D.ingredientes.length ? '<div class="card m">Ainda sem peças. Carrega em "Nova peça" e escolhe os ingredientes e as quantidades da receita.</div>' : '<div class="card m">👋 Para começar: <b>1.</b> em 🥬 Ingredientes, escreve o que compram (nome, quantidade e preço). <b>2.</b> em 💡 Custos fixos, a luz, água, renda, salários… <b>3.</b> aqui, cria as peças com a receita.</div>')}
   <button class="btn" onclick="novaPeca()">➕ Nova peça</button>`;
 }
 function novaPeca() { const p = { id: uid('p'), nome: 'Nova peça', rend: 8, margem: '', praticado: '', itens: [] }; D.pecas.push(p); mudou(); EDITA = p.id; render(); }
