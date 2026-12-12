@@ -102,13 +102,13 @@ function mudou() { PEND = true; cache(); sync('a guardar…'); clearTimeout(_t);
 async function enviar() {
   try {
     const r = await api('guardar', { versao: VERSAO, dados: D });
-    if (r.conflito) { D = r.dados || D; VERSAO = r.versao; PEND = false; cache(); render(); toast('O outro utilizador mudou os dados; mostrei a versão mais nova. Repete a tua última alteração.'); return; }
+    if (r.conflito) { D = (r.dados && r.dados.config) ? r.dados : D; VERSAO = r.versao; PEND = false; cache(); render(); toast('O outro utilizador mudou os dados; mostrei a versão mais nova. Repete a tua última alteração.'); return; }
     VERSAO = r.versao; PEND = false; cache(); sync('✅ guardado');
   } catch (e) { sync('⚠️ sem ligação – tenta outra vez'); toast('Não guardou: ' + e.message); }
 }
 async function recarregar() {
   if (PEND) return;
-  try { const r = await api('ler'); if (r.versao !== VERSAO && r.dados) { D = r.dados; VERSAO = r.versao; cache(); render(); } } catch (e) {}
+  try { const r = await api('ler'); if (r.versao !== VERSAO && r.dados && r.dados.config) { D = r.dados; VERSAO = r.versao; cache(); render(); } } catch (e) {}
 }
 
 /* ---------- cálculos ---------- */
@@ -164,7 +164,7 @@ async function entrar(silencioso) {
   try {
     const r = await api('login');
     NOME = r.nome; try { localStorage.setItem('su_pin', PIN); } catch (e) {}
-    if (r.dados) { D = r.dados; VERSAO = r.versao; } else { D = VAZIO(); VERSAO = r.versao || ''; mudou(); }
+    if (r.dados && r.dados.config) { D = r.dados; VERSAO = r.versao; } else { D = VAZIO(); VERSAO = r.versao || ''; mudou(); }
     cache(); render();
   } catch (e) {
     if (!silencioso) return toast(e.message);
