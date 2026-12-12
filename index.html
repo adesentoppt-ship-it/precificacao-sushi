@@ -1,0 +1,332 @@
+<!DOCTYPE html>
+<html lang="pt">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Precificação Sushi</title>
+<meta name="theme-color" content="#141414">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="icon" href="icon-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Sushi Preços">
+<script src="config.js"></script>
+<style>
+:root{--sal:#ff7a45;--bg:#0f0f10;--c1:#18181a;--c2:#232326;--tx:#f3f3f3;--m:#a3a3a8;--ok:#3ecf6e;--err:#ff5a5a;--li:#2c2c30}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--tx);font:15px/1.4 system-ui,-apple-system,Segoe UI,Roboto,sans-serif;padding-bottom:84px}
+header{position:sticky;top:0;z-index:5;background:#000;display:flex;align-items:center;gap:10px;padding:10px 14px;border-bottom:2px solid var(--sal)}
+header img{width:36px;height:36px;border-radius:8px}
+header .t{flex:1;font-weight:800}
+header .t span{color:var(--sal)}
+header button{background:none;border:1px solid #444;color:var(--m);border-radius:8px;padding:6px 10px;margin-left:4px}
+main{max-width:760px;margin:0 auto;padding:12px 14px}
+nav{position:fixed;bottom:0;left:0;right:0;background:#000;display:flex;border-top:1px solid #333;padding-bottom:env(safe-area-inset-bottom);z-index:5}
+nav button{flex:1;background:none;border:0;color:var(--m);padding:9px 2px;font-size:12px}
+nav button.on{color:var(--sal);font-weight:700}
+nav button b{display:block;font-size:20px}
+.card{background:var(--c1);border:1px solid var(--li);border-radius:14px;padding:12px 14px;margin:10px 0}
+.click{cursor:pointer}
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.sp{flex:1}
+.m{color:var(--m);font-size:13px}
+h2{font-size:18px;margin:14px 0 4px}
+h3{font-size:13px;color:var(--sal);margin:16px 0 4px;text-transform:uppercase;letter-spacing:.5px}
+label{display:block;font-size:13px;color:var(--m);margin:10px 0 4px}
+input,select{width:100%;background:var(--c2);color:var(--tx);border:1px solid #38383d;border-radius:10px;padding:10px;font-size:16px;font-family:inherit}
+.g2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.g3{display:grid;grid-template-columns:2fr 1fr 1fr;gap:8px}
+.btn{background:var(--sal);color:#000;border:0;border-radius:12px;padding:12px 16px;font-weight:800;font-size:16px;width:100%;margin-top:14px}
+.btn2{background:var(--c2);color:var(--tx);border:1px solid #3a3a3f;border-radius:10px;padding:8px 12px;font-size:14px}
+.btn2.sal{border-color:var(--sal);color:var(--sal)}
+.x{background:none;border:0;color:var(--err);font-size:18px;padding:4px 8px}
+.del{background:none;border:1px solid #522;color:var(--err);border-radius:10px;padding:10px;width:100%;margin-top:10px}
+.preco{font-size:24px;font-weight:800;color:var(--sal)}
+.kpi{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;text-align:center;margin-top:8px}
+.kpi div{background:var(--c2);border-radius:10px;padding:8px 4px}
+.kpi b{display:block;font-size:15px}
+.pos{color:var(--ok)}.neg{color:var(--err)}
+table{width:100%;border-collapse:collapse;font-size:14px}
+td{padding:6px 4px;border-bottom:1px solid var(--li)}
+td.r{text-align:right;white-space:nowrap}
+.linha{display:grid;grid-template-columns:1fr 90px 34px;gap:6px;align-items:center;margin-top:6px}
+.tag{font-size:11px;padding:2px 7px;border-radius:20px;background:var(--c2);color:var(--m)}
+#login{max-width:340px;margin:50px auto;text-align:center}
+#login img{width:150px;border-radius:24px}
+#toast{position:fixed;left:50%;bottom:92px;transform:translateX(-50%);background:#222;border:1px solid var(--sal);padding:10px 16px;border-radius:12px;display:none;z-index:9;max-width:90%}
+.aviso{background:#2a1a10;border:1px dashed var(--sal);border-radius:12px;padding:10px 12px;font-size:13px;margin:10px 0}
+#sync{font-size:11px;color:var(--m)}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<div id="toast"></div>
+<script>
+/* ---------- estado ---------- */
+const VAZIO = () => ({
+  config: { margem: 30, iva: 13, taxa: 0, pecasMes: 3000, arred: 0.5 },
+  fixos: [
+    { id: 'f1', nome: 'Renda', valor: 0 }, { id: 'f2', nome: 'Luz', valor: 0 }, { id: 'f3', nome: 'Água', valor: 0 },
+    { id: 'f4', nome: 'Gás', valor: 0 }, { id: 'f5', nome: 'Internet / telemóvel', valor: 0 }, { id: 'f6', nome: 'Salários', valor: 0 },
+    { id: 'f7', nome: 'Segurança Social', valor: 0 }, { id: 'f8', nome: 'Contabilista', valor: 0 }, { id: 'f9', nome: 'Seguros', valor: 0 },
+    { id: 'f10', nome: 'Limpeza / outros', valor: 0 }
+  ],
+  ingredientes: [
+    { id: 'i1', nome: 'Arroz para sushi', qtd: 1000, un: 'g', preco: 3.5 },
+    { id: 'i2', nome: 'Salmão', qtd: 1000, un: 'g', preco: 18 },
+    { id: 'i3', nome: 'Folha de nori', qtd: 50, un: 'un', preco: 6 },
+    { id: 'i4', nome: 'Vinagre de arroz', qtd: 500, un: 'ml', preco: 3 },
+    { id: 'i5', nome: 'Queijo creme', qtd: 1000, un: 'g', preco: 9 },
+    { id: 'i6', nome: 'Caixa take-away', qtd: 50, un: 'un', preco: 10 },
+    { id: 'i7', nome: 'Molho de soja (saqueta)', qtd: 100, un: 'un', preco: 6 },
+    { id: 'i8', nome: 'Hashi (pauzinhos)', qtd: 100, un: 'un', preco: 5 }
+  ],
+  pecas: [
+    { id: 'p1', nome: 'Uramaki salmão', rend: 8, margem: '', praticado: '', itens: [{ i: 'i1', q: 120 }, { i: 'i2', q: 50 }, { i: 'i3', q: 0.5 }, { i: 'i5', q: 20 }, { i: 'i4', q: 10 }] },
+    { id: 'p2', nome: 'Niguiri salmão', rend: 1, margem: '', praticado: '', itens: [{ i: 'i1', q: 15 }, { i: 'i2', q: 12 }] },
+    { id: 'p3', nome: 'Hossomaki salmão', rend: 8, margem: '', praticado: '', itens: [{ i: 'i1', q: 80 }, { i: 'i2', q: 30 }, { i: 'i3', q: 0.5 }] }
+  ],
+  combinados: [
+    { id: 'c1', nome: 'Combinado 16 peças', margem: '', praticado: '', pecas: [{ p: 'p1', q: 8 }, { p: 'p2', q: 4 }, { p: 'p3', q: 4 }], extras: [{ i: 'i6', q: 1 }, { i: 'i7', q: 2 }, { i: 'i8', q: 1 }] }
+  ],
+  exemplo: true
+});
+let PIN = '', NOME = '', D = null, VERSAO = '', VISTA = 'pecas', EDITA = null, _t = null, PEND = false;
+try { PIN = localStorage.getItem('su_pin') || ''; const c = JSON.parse(localStorage.getItem('su_cache') || 'null'); if (c) { D = c.d; VERSAO = c.v; } } catch (e) {}
+
+const $ = s => document.querySelector(s);
+const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const num = v => { const n = Number(String(v == null ? '' : v).replace(',', '.')); return isFinite(n) ? n : 0; };
+const r2 = v => Math.round(v * 100) / 100;
+const eur = v => (Number(v) || 0).toLocaleString('pt-PT', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' €';
+const eur4 = v => (Number(v) || 0).toLocaleString('pt-PT', { minimumFractionDigits: 2, maximumFractionDigits: 4 }) + ' €';
+const uid = p => p + Date.now().toString(36) + Math.random().toString(36).slice(2, 5);
+function toast(t) { const e = $('#toast'); e.textContent = t; e.style.display = 'block'; clearTimeout(toast.t); toast.t = setTimeout(() => e.style.display = 'none', 2600); }
+
+async function api(acao, dados) {
+  const r = await fetch(API_URL, { method: 'POST', headers: { 'Content-Type': 'text/plain' }, body: JSON.stringify({ pin: PIN, acao, dados: dados || {} }) });
+  const j = await r.json();
+  if (!j.ok) throw new Error(j.erro || 'Erro');
+  return j.r;
+}
+function cache() { try { localStorage.setItem('su_cache', JSON.stringify({ d: D, v: VERSAO })); } catch (e) {} }
+function sync(t) { const e = $('#sync'); if (e) e.textContent = t; }
+
+/* guarda sozinho 1,2 s depois da última alteração */
+function mudou() { PEND = true; cache(); sync('a guardar…'); clearTimeout(_t); _t = setTimeout(enviar, 1200); }
+async function enviar() {
+  try {
+    const r = await api('guardar', { versao: VERSAO, dados: D });
+    if (r.conflito) { D = r.dados || D; VERSAO = r.versao; PEND = false; cache(); render(); toast('O outro utilizador mudou os dados; mostrei a versão mais nova. Repete a tua última alteração.'); return; }
+    VERSAO = r.versao; PEND = false; cache(); sync('✅ guardado');
+  } catch (e) { sync('⚠️ sem ligação – tenta outra vez'); toast('Não guardou: ' + e.message); }
+}
+async function recarregar() {
+  if (PEND) return;
+  try { const r = await api('ler'); if (r.versao !== VERSAO && r.dados) { D = r.dados; VERSAO = r.versao; cache(); render(); } } catch (e) {}
+}
+
+/* ---------- cálculos ---------- */
+const ingDe = id => D.ingredientes.find(x => x.id === id);
+const pecaDe = id => D.pecas.find(x => x.id === id);
+const custoUnit = ing => ing && num(ing.qtd) > 0 ? num(ing.preco) / num(ing.qtd) : 0;
+const somaFixos = () => D.fixos.reduce((s, f) => s + num(f.valor), 0);
+const fixoPorPeca = () => num(D.config.pecasMes) > 0 ? somaFixos() / num(D.config.pecasMes) : 0;
+function custoIngPeca(p) { const s = (p.itens || []).reduce((t, it) => t + num(it.q) * custoUnit(ingDe(it.i)), 0); return num(p.rend) > 0 ? s / num(p.rend) : s; }
+function arred(v) { const a = num(D.config.arred); return a > 0 ? Math.ceil(v / a - 1e-9) * a : v; }
+/* preço = custo ÷ (1 − margem − taxa da plataforma); depois IVA */
+function preco(custo, margemItem) {
+  const m = (margemItem === '' || margemItem == null ? num(D.config.margem) : num(margemItem)) / 100;
+  const t = num(D.config.taxa) / 100;
+  const div = Math.max(0.05, 1 - m - t);
+  const semIva = custo / div;
+  const comIva = arred(semIva * (1 + num(D.config.iva) / 100));
+  return { semIva: r2(semIva), comIva: r2(comIva), margem: m };
+}
+/* a partir de um preço praticado (com IVA): quanto sobra */
+function real(custo, praticado) {
+  const pv = num(praticado); if (!pv) return null;
+  const semIva = pv / (1 + num(D.config.iva) / 100);
+  const taxa = semIva * num(D.config.taxa) / 100;
+  const lucro = semIva - taxa - custo;
+  return { lucro: r2(lucro), margem: semIva > 0 ? lucro / semIva : 0 };
+}
+function calcPeca(p) { const ci = custoIngPeca(p), cf = fixoPorPeca(), c = ci + cf; return { ci, cf, c, ...preco(c, p.margem), real: real(c, p.praticado) }; }
+function calcComb(cb) {
+  const n = (cb.pecas || []).reduce((s, x) => s + num(x.q), 0);
+  const ci = (cb.pecas || []).reduce((s, x) => { const p = pecaDe(x.p); return s + (p ? custoIngPeca(p) * num(x.q) : 0); }, 0);
+  const ce = (cb.extras || []).reduce((s, x) => s + custoUnit(ingDe(x.i)) * num(x.q), 0);
+  const cf = fixoPorPeca() * n, c = ci + ce + cf;
+  return { n, ci, ce, cf, c, ...preco(c, cb.margem), real: real(c, cb.praticado) };
+}
+
+/* ---------- ecrãs ---------- */
+function render() {
+  if (!NOME) return vLogin();
+  const V = { pecas: vPecas, combinados: vCombs, ingredientes: vIngs, fixos: vFixos, config: vConfig, conta: vConta };
+  $('#app').innerHTML = `<header><img src="icon-192.png" alt=""><div class="t"><span>🍣</span> Precificação Sushi<div class="m">Olá, ${esc(NOME)} · <span id="sync"></span></div></div><button onclick="ir('conta')" title="A minha conta">👤</button><button onclick="sair()">Sair</button></header><main id="main"></main>
+  <nav>${[['pecas', '🍣', 'Peças'], ['combinados', '🍱', 'Combinados'], ['ingredientes', '🥬', 'Ingredientes'], ['fixos', '💡', 'Custos fixos'], ['config', '⚙️', 'Margens']].map(([k, i, t]) => `<button class="${VISTA === k ? 'on' : ''}" onclick="ir('${k}')"><b>${i}</b>${t}</button>`).join('')}</nav>`;
+  (V[VISTA] || vPecas)();
+}
+function ir(k) { VISTA = k; EDITA = null; render(); window.scrollTo(0, 0); }
+function vLogin() {
+  $('#app').innerHTML = `<div id="login"><img src="icon-512.png" alt=""><h2>Precificação Sushi</h2><p class="m">Entra com o teu PIN</p>
+  <input id="pin" type="password" inputmode="numeric" style="text-align:center;font-size:22px;letter-spacing:6px" onkeydown="if(event.key==='Enter')entrar()">
+  <button class="btn" onclick="entrar()">Entrar</button></div>`;
+}
+async function entrar(silencioso) {
+  if (!silencioso) PIN = $('#pin').value.trim();
+  try {
+    const r = await api('login');
+    NOME = r.nome; try { localStorage.setItem('su_pin', PIN); } catch (e) {}
+    if (r.dados) { D = r.dados; VERSAO = r.versao; } else { D = VAZIO(); VERSAO = r.versao || ''; mudou(); }
+    cache(); render();
+  } catch (e) {
+    if (!silencioso) return toast(e.message);
+    if (/PIN/.test(e.message)) { PIN = ''; NOME = ''; render(); } else toast('Sem ligação: a mostrar os últimos dados guardados');
+  }
+}
+function sair() { PIN = ''; NOME = ''; try { localStorage.removeItem('su_pin'); localStorage.removeItem('su_cache'); } catch (e) {} D = null; render(); }
+
+const avisoExemplo = () => D.exemplo ? `<div class="aviso">ℹ️ Os ingredientes, preços e peças que vês são <b>exemplos</b>. Muda-os para os vossos.<br><button class="btn2 sal" style="margin-top:8px" onclick="D.exemplo=false;mudou();render()">Já mudei, esconder este aviso</button></div>` : '';
+const resumoFixo = () => `<div class="m">Custo fixo por peça: <b>${eur4(fixoPorPeca())}</b> (${eur(somaFixos())}/mês ÷ ${num(D.config.pecasMes)} peças) · margem ${num(D.config.margem)}% · IVA ${num(D.config.iva)}%${num(D.config.taxa) ? ' · plataforma ' + num(D.config.taxa) + '%' : ''}</div>`;
+function cartaoPreco(nome, k, extra, onclick) {
+  return `<div class="card click" onclick="${onclick}"><div class="row"><b>${esc(nome)}</b><span class="sp"></span><span class="preco">${eur(k.comIva)}</span></div>
+  <div class="m">${extra} · custo ${eur(k.c)} · sem IVA ${eur(k.semIva)}</div>
+  ${k.real ? `<div class="m">Preço praticado: lucro <b class="${k.real.lucro >= 0 ? 'pos' : 'neg'}">${eur(k.real.lucro)}</b> (${Math.round(k.real.margem * 100)}%)</div>` : ''}</div>`;
+}
+
+/* --- Peças --- */
+function vPecas() {
+  if (EDITA) return vPeca(EDITA);
+  $('#main').innerHTML = `<h2>🍣 Preço por peça</h2>${resumoFixo()}${avisoExemplo()}
+  ${D.pecas.map(p => { const k = calcPeca(p); return cartaoPreco(p.nome, k, `receita de ${num(p.rend)} peça(s)`, `EDITA='${p.id}';render()`); }).join('') || '<div class="card m">Ainda sem peças.</div>'}
+  <button class="btn" onclick="novaPeca()">➕ Nova peça</button>`;
+}
+function novaPeca() { const p = { id: uid('p'), nome: 'Nova peça', rend: 8, margem: '', praticado: '', itens: [] }; D.pecas.push(p); mudou(); EDITA = p.id; render(); }
+function optsIng(sel) { return D.ingredientes.map(i => `<option value="${i.id}" ${i.id === sel ? 'selected' : ''}>${esc(i.nome)} (${esc(i.un)})</option>`).join(''); }
+function vPeca(id) {
+  const p = pecaDe(id); if (!p) { EDITA = null; return vPecas(); }
+  const k = calcPeca(p);
+  $('#main').innerHTML = `<button class="btn2" onclick="EDITA=null;render()">← Peças</button>
+  <h2>${esc(p.nome)}</h2>
+  <div class="card"><label>Nome</label><input value="${esc(p.nome)}" oninput="pecaDe('${id}').nome=this.value;mudou()">
+  <div class="g2"><div><label>A receita faz quantas peças?</label><input inputmode="decimal" value="${esc(p.rend)}" oninput="pecaDe('${id}').rend=this.value;mudou();atual()"></div>
+  <div><label>Margem só desta peça (%)</label><input inputmode="decimal" placeholder="geral: ${num(D.config.margem)}" value="${esc(p.margem)}" oninput="pecaDe('${id}').margem=this.value;mudou();atual()"></div></div>
+  <h3>Ingredientes da receita</h3><div class="m">Quantidade em g, ml ou unidades (ex.: 0,5 folha de nori)</div>
+  <div id="itens">${(p.itens || []).map((it, n) => `<div class="linha"><select onchange="pecaDe('${id}').itens[${n}].i=this.value;mudou();atual()">${optsIng(it.i)}</select><input inputmode="decimal" value="${esc(it.q)}" oninput="pecaDe('${id}').itens[${n}].q=this.value;mudou();atual()"><button class="x" onclick="pecaDe('${id}').itens.splice(${n},1);mudou();render()">✕</button></div>`).join('')}</div>
+  <button class="btn2 sal" style="margin-top:8px" onclick="if(!D.ingredientes.length)return toast('Cria primeiro ingredientes');pecaDe('${id}').itens.push({i:D.ingredientes[0].id,q:''});mudou();render()">➕ Ingrediente</button>
+  <label>Preço que já praticam por peça, com IVA (opcional)</label><input inputmode="decimal" value="${esc(p.praticado)}" oninput="pecaDe('${id}').praticado=this.value;mudou();atual()"></div>
+  <div class="card" id="calc"></div>
+  <button class="del" onclick="if(confirm('Apagar esta peça?')){D.pecas=D.pecas.filter(x=>x.id!=='${id}');D.combinados.forEach(c=>c.pecas=(c.pecas||[]).filter(x=>x.p!=='${id}'));mudou();EDITA=null;render()}">🗑️ Apagar peça</button>`;
+  atual();
+}
+function atual() {
+  const e = $('#calc'); if (!e) return;
+  if (VISTA === 'pecas') {
+    const k = calcPeca(pecaDe(EDITA));
+    e.innerHTML = `<div class="row"><span>Preço sugerido por peça</span><span class="sp"></span><span class="preco">${eur(k.comIva)}</span></div>
+    <div class="kpi"><div><span class="m">Ingredientes</span><b>${eur4(k.ci)}</b></div><div><span class="m">Custos fixos</span><b>${eur4(k.cf)}</b></div><div><span class="m">Custo total</span><b>${eur4(k.c)}</b></div></div>
+    <div class="m" style="margin-top:6px">Sem IVA ${eur(k.semIva)} · margem ${Math.round(k.margem * 100)}%${k.real ? ` · com o preço praticado ganham <b class="${k.real.lucro >= 0 ? 'pos' : 'neg'}">${eur(k.real.lucro)}</b> por peça (${Math.round(k.real.margem * 100)}%)` : ''}</div>`;
+  } else {
+    const k = calcComb(D.combinados.find(x => x.id === EDITA));
+    e.innerHTML = `<div class="row"><span>Preço sugerido (${k.n} peças)</span><span class="sp"></span><span class="preco">${eur(k.comIva)}</span></div>
+    <div class="kpi"><div><span class="m">Peças</span><b>${eur(k.ci)}</b></div><div><span class="m">Caixa/extras</span><b>${eur(k.ce)}</b></div><div><span class="m">Custos fixos</span><b>${eur(k.cf)}</b></div></div>
+    <div class="m" style="margin-top:6px">Custo total ${eur(k.c)} · sem IVA ${eur(k.semIva)} · margem ${Math.round(k.margem * 100)}%${k.real ? ` · com o preço praticado ganham <b class="${k.real.lucro >= 0 ? 'pos' : 'neg'}">${eur(k.real.lucro)}</b> (${Math.round(k.real.margem * 100)}%)` : ''}</div>`;
+  }
+}
+
+/* --- Combinados --- */
+function vCombs() {
+  if (EDITA) return vComb(EDITA);
+  $('#main').innerHTML = `<h2>🍱 Combinados / caixas</h2>${resumoFixo()}
+  ${D.combinados.map(c => { const k = calcComb(c); return cartaoPreco(c.nome, k, `${k.n} peças`, `EDITA='${c.id}';render()`); }).join('') || '<div class="card m">Ainda sem combinados.</div>'}
+  <button class="btn" onclick="novoComb()">➕ Novo combinado</button>`;
+}
+function novoComb() { const c = { id: uid('c'), nome: 'Novo combinado', margem: '', praticado: '', pecas: [], extras: [] }; D.combinados.push(c); mudou(); EDITA = c.id; render(); }
+const combDe = id => D.combinados.find(x => x.id === id);
+function vComb(id) {
+  const c = combDe(id); if (!c) { EDITA = null; return vCombs(); }
+  const optsP = sel => D.pecas.map(p => `<option value="${p.id}" ${p.id === sel ? 'selected' : ''}>${esc(p.nome)}</option>`).join('');
+  $('#main').innerHTML = `<button class="btn2" onclick="EDITA=null;render()">← Combinados</button>
+  <h2>${esc(c.nome)}</h2>
+  <div class="card"><label>Nome</label><input value="${esc(c.nome)}" oninput="combDe('${id}').nome=this.value;mudou()">
+  <label>Margem só deste combinado (%)</label><input inputmode="decimal" placeholder="geral: ${num(D.config.margem)}" value="${esc(c.margem)}" oninput="combDe('${id}').margem=this.value;mudou();atual()">
+  <h3>Peças</h3>
+  ${(c.pecas || []).map((x, n) => `<div class="linha"><select onchange="combDe('${id}').pecas[${n}].p=this.value;mudou();atual()">${optsP(x.p)}</select><input inputmode="decimal" placeholder="qtd" value="${esc(x.q)}" oninput="combDe('${id}').pecas[${n}].q=this.value;mudou();atual()"><button class="x" onclick="combDe('${id}').pecas.splice(${n},1);mudou();render()">✕</button></div>`).join('')}
+  <button class="btn2 sal" style="margin-top:8px" onclick="if(!D.pecas.length)return toast('Cria primeiro peças');combDe('${id}').pecas.push({p:D.pecas[0].id,q:''});mudou();render()">➕ Peça</button>
+  <h3>Caixa, molhos e extras</h3>
+  ${(c.extras || []).map((x, n) => `<div class="linha"><select onchange="combDe('${id}').extras[${n}].i=this.value;mudou();atual()">${optsIng(x.i)}</select><input inputmode="decimal" placeholder="qtd" value="${esc(x.q)}" oninput="combDe('${id}').extras[${n}].q=this.value;mudou();atual()"><button class="x" onclick="combDe('${id}').extras.splice(${n},1);mudou();render()">✕</button></div>`).join('')}
+  <button class="btn2 sal" style="margin-top:8px" onclick="if(!D.ingredientes.length)return toast('Cria primeiro ingredientes');combDe('${id}').extras.push({i:D.ingredientes[0].id,q:1});mudou();render()">➕ Extra</button>
+  <label>Preço que já praticam, com IVA (opcional)</label><input inputmode="decimal" value="${esc(c.praticado)}" oninput="combDe('${id}').praticado=this.value;mudou();atual()"></div>
+  <div class="card" id="calc"></div>
+  <button class="del" onclick="if(confirm('Apagar este combinado?')){D.combinados=D.combinados.filter(x=>x.id!=='${id}');mudou();EDITA=null;render()}">🗑️ Apagar combinado</button>`;
+  atual();
+}
+
+/* --- Ingredientes --- */
+function vIngs() {
+  $('#main').innerHTML = `<h2>🥬 Ingredientes e embalagens</h2><div class="m">Escreve como compras: ex. salmão, 1000 g, 18 €. O app calcula o custo por g/ml/unidade.</div>${avisoExemplo()}
+  ${D.ingredientes.map(i => `<div class="card"><div class="row"><input style="flex:1" value="${esc(i.nome)}" oninput="ingDe('${i.id}').nome=this.value;mudou()"><button class="x" onclick="apagarIng('${i.id}')">🗑</button></div>
+   <div class="g3" style="margin-top:8px"><div><span class="m">Quantidade comprada</span><input inputmode="decimal" value="${esc(i.qtd)}" oninput="ingDe('${i.id}').qtd=this.value;mudou();cu('${i.id}')"></div>
+   <div><span class="m">Unidade</span><select onchange="ingDe('${i.id}').un=this.value;mudou();cu('${i.id}')">${['g', 'ml', 'un'].map(u => `<option ${u === i.un ? 'selected' : ''}>${u}</option>`).join('')}</select></div>
+   <div><span class="m">Preço (€)</span><input inputmode="decimal" value="${esc(i.preco)}" oninput="ingDe('${i.id}').preco=this.value;mudou();cu('${i.id}')"></div></div>
+   <div class="m" id="cu_${i.id}" style="margin-top:6px"></div></div>`).join('')}
+  <button class="btn" onclick="D.ingredientes.push({id:uid('i'),nome:'Novo ingrediente',qtd:1000,un:'g',preco:''});mudou();render();window.scrollTo(0,document.body.scrollHeight)">➕ Novo ingrediente</button>`;
+  D.ingredientes.forEach(i => cu(i.id));
+}
+function cu(id) { const i = ingDe(id), e = $('#cu_' + id); if (!i || !e) return; const c = custoUnit(i); e.textContent = `Custo: ${eur4(c)} por ${i.un}` + (i.un === 'g' ? ` · ${eur(c * 1000)}/kg` : i.un === 'ml' ? ` · ${eur(c * 1000)}/L` : ''); }
+function apagarIng(id) {
+  const usado = D.pecas.some(p => (p.itens || []).some(x => x.i === id)) || D.combinados.some(c => (c.extras || []).some(x => x.i === id));
+  if (!confirm(usado ? 'Este ingrediente está em receitas. Apagar e tirar das receitas?' : 'Apagar este ingrediente?')) return;
+  D.ingredientes = D.ingredientes.filter(x => x.id !== id);
+  D.pecas.forEach(p => p.itens = (p.itens || []).filter(x => x.i !== id));
+  D.combinados.forEach(c => c.extras = (c.extras || []).filter(x => x.i !== id));
+  mudou(); render();
+}
+
+/* --- Custos fixos --- */
+function vFixos() {
+  $('#main').innerHTML = `<h2>💡 Custos fixos por mês</h2><div class="m">Luz, água, gás, renda, salários… O total é dividido pelas peças que vendem por mês.</div>
+  <div class="card">${D.fixos.map(f => `<div class="linha"><input value="${esc(f.nome)}" oninput="D.fixos.find(x=>x.id==='${f.id}').nome=this.value;mudou()"><input inputmode="decimal" placeholder="€/mês" value="${esc(f.valor || '')}" oninput="D.fixos.find(x=>x.id==='${f.id}').valor=this.value;mudou();tf()"><button class="x" onclick="D.fixos=D.fixos.filter(x=>x.id!=='${f.id}');mudou();render()">✕</button></div>`).join('')}
+  <button class="btn2 sal" style="margin-top:10px" onclick="D.fixos.push({id:uid('f'),nome:'Outro custo',valor:''});mudou();render()">➕ Custo</button></div>
+  <div class="card"><label>Quantas peças vendem por mês (mais ou menos)?</label><input inputmode="numeric" value="${esc(D.config.pecasMes)}" oninput="D.config.pecasMes=this.value;mudou();tf()">
+  <div id="tf" style="margin-top:10px"></div></div>`;
+  tf();
+}
+function tf() { const e = $('#tf'); if (e) e.innerHTML = `<div class="row"><span>Total por mês</span><span class="sp"></span><b>${eur(somaFixos())}</b></div><div class="row"><span>Custo fixo por peça</span><span class="sp"></span><b class="preco" style="font-size:18px">${eur4(fixoPorPeca())}</b></div>`; }
+
+/* --- Margens / configuração --- */
+function vConfig() {
+  const c = D.config;
+  const campo = (k, t, aj) => `<label>${t}</label><input inputmode="decimal" value="${esc(c[k])}" oninput="D.config.${k}=this.value;mudou()"><div class="m">${aj}</div>`;
+  $('#main').innerHTML = `<h2>⚙️ Margens e impostos</h2><div class="card">
+  ${campo('margem', 'Margem de lucro (%)', 'Quanto do preço (sem IVA) fica como lucro, depois de pagar ingredientes e custos fixos.')}
+  ${campo('iva', 'IVA (%)', 'Em Portugal, a comida pronta costuma ser 13%. Confirmem com o contabilista.')}
+  ${campo('taxa', 'Comissão da plataforma de entregas (%)', 'Uber Eats / Glovo / Bolt Food. Deixem 0 se não usam.')}
+  <label>Arredondar o preço para cima</label><select onchange="D.config.arred=this.value;mudou()">${[['0', 'Não arredondar'], ['0.1', 'Aos 10 cêntimos'], ['0.5', 'Aos 50 cêntimos'], ['1', 'Ao euro']].map(([v, t]) => `<option value="${v}" ${String(num(c.arred)) === String(num(v)) ? 'selected' : ''}>${t}</option>`).join('')}</select>
+  </div><div class="m">Fórmula: preço sem IVA = custo ÷ (1 − margem − comissão). Depois soma-se o IVA e arredonda-se.</div>`;
+}
+
+/* --- Conta --- */
+function vConta() {
+  $('#main').innerHTML = `<h2>👤 A minha conta</h2>
+  <div class="card"><label>O meu nome</label><input id="c_nome" value="${esc(NOME)}"><button class="btn" onclick="mudarNome()">Guardar nome</button></div>
+  <div class="card"><label>PIN atual</label><input id="p_a" type="password" inputmode="numeric"><label>PIN novo (4 a 8 números)</label><input id="p_n" type="password" inputmode="numeric"><label>Repetir PIN novo</label><input id="p_r" type="password" inputmode="numeric"><button class="btn" onclick="mudarPin()">Mudar PIN</button></div>`;
+}
+async function mudarNome() { try { const r = await api('mudarnome', { nome: $('#c_nome').value }); NOME = r.nome; toast('✅ Nome guardado'); render(); } catch (e) { toast(e.message); } }
+async function mudarPin() {
+  const a = $('#p_a').value.trim(), n = $('#p_n').value.trim(), r = $('#p_r').value.trim();
+  if (a !== PIN) return toast('O PIN atual não está certo');
+  if (!/^\d{4,8}$/.test(n)) return toast('O PIN novo tem de ter 4 a 8 números');
+  if (n !== r) return toast('Os dois PINs novos não são iguais');
+  try { await api('mudarpin', { novo: n }); PIN = n; try { localStorage.setItem('su_pin', PIN); } catch (e) {} toast('✅ PIN mudado'); ir('pecas'); } catch (e) { toast(e.message); }
+}
+
+/* ---------- arranque ---------- */
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
+if (PIN) { if (D) { NOME = '…'; render(); } entrar(true); } else render();
+document.addEventListener('visibilitychange', () => { if (!document.hidden && NOME) recarregar(); });
+</script>
+</body>
+</html>
