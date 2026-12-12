@@ -40,19 +40,19 @@ function nomeDe_(x) { return props_().getProperty('NOME_' + x.id) || x.nome; }
 function utilizador_(pin) {
   const p = String(pin || '');
   const u = p ? lista_().find(x => pinDe_(x) === p) : null;
-  if (!u) throw new Error('PIN errado');
+  if (!u) throw new Error('PIN incorreto');
   return u;
 }
 function mudarPin_(u, d) {
   const novo = String(d.novo || '').trim();
   if (!/^\d{4,8}$/.test(novo)) throw new Error('O PIN novo tem de ter 4 a 8 números');
-  if (lista_().some(x => x.id !== u.id && pinDe_(x) === novo)) throw new Error('Esse PIN não pode ser usado, escolhe outro');
+  if (lista_().some(x => x.id !== u.id && pinDe_(x) === novo)) throw new Error('Esse PIN não pode ser usado, escolha outro');
   props_().setProperty('PIN_' + u.id, novo);
   return { ok: 1 };
 }
 function mudarNome_(u, d) {
   const nome = String(d.nome || '').trim().slice(0, 30);
-  if (!nome) throw new Error('Escreve o nome');
+  if (!nome) throw new Error('Digite o nome');
   props_().setProperty('NOME_' + u.id, nome);
   return { nome: nome };
 }
